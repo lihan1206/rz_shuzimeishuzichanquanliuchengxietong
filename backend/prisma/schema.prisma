@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GlobalRole {
+  ADMIN
+  ARTIST
+  REVIEWER
+  DESIGNER
+}
+
+enum AssetStatus {
+  PENDING
+  REVIEWING
+  APPROVED
+  REJECTED
+  PUBLISHED
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+}
+
+model User {
+  id           String          @id @default(cuid())
+  username     String          @unique
+  passwordHash String
+  name         String
+  email        String          @unique
+  role         GlobalRole
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  memberships  UserProject[]
+  assets       Asset[]
+  comments     AssetComment[]
+  notifications Notification[]
+  actionLogs   AssetActionLog[]
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  description String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  memberships UserProject[]
+  assets      Asset[]
+}
+
+model UserProject {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String
+  role      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Asset {
+  id            String           @id @default(cuid())
+  name          String
+  description   String
+  type          String
+  category      String
+  projectId     String
+  status        AssetStatus      @default(PENDING)
+  creatorId     String
+  currentVersion Int             @default(1)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  creator       User             @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  versions      AssetVersion[]
+  comments      AssetComment[]
+  assetTags     AssetTag[]
+  actionLogs    AssetActionLog[]
+}
+
+model AssetVersion {
+  id            String   @id @default(cuid())
+  assetId        String
+  versionNumber  Int
+  fileName       String
+  originalName   String
+  filePath       String
+  fileSize       Int
+  mimeType       String
+  createdAt      DateTime @default(now())
+  asset          Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, versionNumber])
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  assetTags AssetTag[]
+}
+
+model AssetTag {
+  id      String @id @default(cuid())
+  assetId String
+  tagId   String
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, tagId])
+}
+
+model AssetComment {
+  id        String   @id @default(cuid())
+  assetId    String
+  userId     String
+  content    String
+  createdAt  DateTime @default(now())
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model AssetActionLog {
+  id         String   @id @default(cuid())
+  assetId     String
+  userId      String
+  action      String
+  detail      String
+  createdAt   DateTime @default(now())
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model Notification {
+  id         String             @id @default(cuid())
+  userId     String
+  content    String
+  status     NotificationStatus @default(UNREAD)
+  createdAt  DateTime           @default(now())
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

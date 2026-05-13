@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.DS_Store
+.idea
+.vscode
+.env
+backend/uploads/assets
+backend/uploads/seeds
+coverage
+*.log
